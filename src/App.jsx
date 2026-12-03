@@ -3,35 +3,30 @@ import './App.css';
 import { Lugar } from './Lugar';
 import { ordenarLugaresPorDistancia } from './location';
 import Usuario from './Usuario';
+import { crear_usuario, guardar, lugares_de_usuario, traer_lugares, traer_usuarios } from './metodos';
 
 function App() {
   const [lugares, setLugares] = useState([]);
   const [lugares_elegidos, setLugaresElegidos] = useState([]);
   const [usuarios, setUsuarios] = useState([]);
   const [user, setUser] = useState(null);
-
-  const lugares_usuario = async (usuario_elegido) => {
-    let up = await fetch(`http://localhost:3000/usuario_lugares/${usuario_elegido}`, {
-      method: 'GET'
-    });
-    const uplaces = await up.json();
-    setLugaresElegidos(uplaces.places.places);
-  }
+  const [nuevo_usuario, setNuevoUsuario] = useState("");
+  const [modal_nuevo, setModalNuevo] = useState(false);
 
   useEffect(() => {
     async function carga() {
       try {
 
-        let rsp = await fetch('http://localhost:3000/lugares', {
-          method: 'GET'
-        });
-        let usuarios = await fetch('http://localhost:3000/usuarios', {
-          method: 'GET'
-        })
+        let rsp = await traer_lugares();
+        let usuarios = await traer_usuarios();
+
+        if(!rsp.ok) throw new Error(`Error HTTP ${rsp.status}`);
+        if(!usuarios.ok) throw new Error(`Error HTTP ${usuarios}`);
+
         const resData = await rsp.json();
         const usrs = await usuarios.json();
+
         setUsuarios(usrs.usuarios);
-        // console.log(uplaces.places)
         if (!navigator.geolocation) {
           setLugares(resData.places);
           return;
@@ -55,30 +50,25 @@ function App() {
     carga();
   }, [user]);
 
-  async function crearUsuarioPrueba() {
+  async function crearUsuario() {
     try {
-      const res = await fetch('http://localhost:3000/usuarios', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          id: 'u2',
-          name: 'Ulises',
-          places: [],
-        }),
-      });
-
-      const data = await res.json();
-
+      let res = await crear_usuario(nuevo_usuario);
       if (!res.ok) {
-        throw new Error(data.message || `Error HTTP ${res.status}`);
+        throw new Error(d`Error HTTP ${res.status}`);
       }
-
-      console.log('Respuesta del backend:', data);
+      setNuevoUsuario("")
+      let usuarios = await traer_usuarios();
+      setUsuarios(usuarios.usuarios);
     } catch (error) {
       console.error('Falló el POST:', error);
     }
+  }
+
+  const lugares_usuario = async (usuario_elegido) => {
+    let up = await lugares_de_usuario(usuario_elegido);
+    if (!up.ok) throw new Error(d`Error HTTP ${res.status}`);
+    const uplaces = await up.json();
+    setLugaresElegidos(uplaces.places.places);
   }
 
   const agregar_lugar = async (nuevo) => {
@@ -86,16 +76,9 @@ function App() {
     if (!aux.some((p) => p.id === nuevo.id)) aux.push(nuevo);
     setLugaresElegidos(aux);
     try {
-      await guardar(aux);
-      let up = await fetch('http://localhost:3000/usuario_lugares/Ulises', {
-        method: 'GET'
-      });
-      const uplaces = await up.json();
-      setLugaresElegidos(uplaces.places.places);
-      let user = await fetch('http://localhost:3000/usuarios', {
-        methos: 'POST',
-        body: JSON.stringify({ "id": "u1", "name": "Ulises", "places": [] })
-      })
+      let res = await guardar(aux, user);
+      if (!res.ok) throw new Error(d`Error HTTP ${res.status}`);
+      await lugares_usuario(user);
     } catch (error) {
       console.log(error);
     }
@@ -105,53 +88,31 @@ function App() {
     let aux = lugares_elegidos.filter((p) => p.id !== id);
     setLugaresElegidos(aux);
     try {
-      await guardar(aux);
-      let up = await fetch('http://localhost:3000/usuario_lugares/Ulises', {
-        method: 'GET'
-      });
-      const uplaces = await up.json();
-      setLugaresElegidos(uplaces.places.places);
+      let res = await guardar(aux, user);
+      if (!res.ok) throw new Error(d`Error HTTP ${res.status}`);
+      await lugares_usuario(user);
     } catch (error) {
       console.log(error);
-    }
-  }
-
-  const guardar = async (lista) => {
-    try {
-      let rsp = await fetch('http://localhost:3000/usuario_lugares/Ulises', {
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        method: 'PUT',
-        body: JSON.stringify({ places: lista }),
-      });
-
-      const resData = await rsp.json();
-      console.log(resData)
-    } catch (error) {
-      console.log(error)
     }
   }
 
   return (
     <div className='w-full h-[120vh] flex flex-col justify-between overflow-y-auto'>
       <div className='w-full h-full bg-green-500 p-4 flex flex-col justify-center gap-5 items-center'>
-        {/* {usuarios.length > 0 && usuarios.map((u) => {
-          return <Usuario key={u} user={u} />
-        })} */}
-        <h1>Selecciona un usuario</h1>
-        <select className='w-fit bg-amber-100' onChange={(e) => { setUser(e.target.value); lugares_usuario(e.target.value)}}>
+        <select className='w-fit bg-amber-100 rounded-lg' onChange={(e) => { setUser(e.target.value); lugares_usuario(e.target.value) }}>
           <option defaultValue={0}>Selecciona un usuario</option>
           {usuarios.length > 0 && usuarios.map((u, i) => {
             return <option key={i}>{u}</option>
           })}
-          {usuarios.length === 0 && <option>Crear un nuevo usuario</option>}
         </select>
+        {modal_nuevo && <div className='w-[40%] h-[40%] bg-amber-300 flex flex-row justify-center items-center gap-2 rounded-md'>
+          <input className='bg-white border-2 border-black rounded-md text-center' placeholder='Crear un nuevo usuario' type="text" value={nuevo_usuario} onChange={(e) => setNuevoUsuario(e.target.value)} />
+          <button className='cursor-pointer bg-slate-900 text-white p-1 rounded-lg hover:bg-slate-600' onClick={() => { crearUsuario(); setModalNuevo(false) }}>Crear</button>
+          <button className='cursor-pointer bg-red-500 text-white p-1 rounded-lg hover:bg-red-600' onClick={() => { setModalNuevo(false) }}>Cerrar</button>
+        </div>}
+        {!modal_nuevo && <button className='bg-slate-900 text-white p-1 rounded-lg' onClick={() => { setModalNuevo(true) }}>Crear un nuevo usuario</button>}
       </div>
       <div className='w-full h-full bg-green-100 p-4 flex flex-row flex-wrap justify-start gap-5 items-center'>
-        <button type="button" onClick={crearUsuarioPrueba}>
-          Crear usuario de prueba
-        </button>
         <h1 className='w-full text-2xl text-center font-bold'>Lugares de {user}</h1>
         {lugares_elegidos && lugares_elegidos.length !== 0 ? lugares_elegidos.map((p) => {
           return <Lugar key={p.id} p={p} fn={quitar_lugar} accion={0} />
