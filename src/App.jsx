@@ -12,6 +12,7 @@ function App() {
   const [user, setUser] = useState(null);
   const [nuevo_usuario, setNuevoUsuario] = useState("");
   const [modal_nuevo, setModalNuevo] = useState(false);
+  const [agrego_usuario, setAgregoNuevoUsuario] = useState(false);
 
   useEffect(() => {
     async function carga() {
@@ -58,7 +59,8 @@ function App() {
       }
       setNuevoUsuario("")
       let usuarios = await traer_usuarios();
-      setUsuarios(usuarios.usuarios);
+      let u = await usuarios.json()
+      setUsuarios(u.usuarios);
     } catch (error) {
       console.error('Falló el POST:', error);
     }
@@ -101,7 +103,7 @@ function App() {
       <div className='w-full h-full bg-green-500 p-4 flex flex-col justify-center gap-5 items-center'>
         <select className='w-fit bg-amber-100 rounded-lg' onChange={(e) => { setUser(e.target.value); lugares_usuario(e.target.value) }}>
           <option defaultValue={0}>Selecciona un usuario</option>
-          {usuarios.length > 0 && usuarios.map((u, i) => {
+          {usuarios && usuarios.length > 0 && usuarios.map((u, i) => {
             return <option key={i}>{u}</option>
           })}
         </select>
@@ -112,18 +114,18 @@ function App() {
         </div>}
         {!modal_nuevo && <button className='bg-slate-900 text-white p-1 rounded-lg' onClick={() => { setModalNuevo(true) }}>Crear un nuevo usuario</button>}
       </div>
-      <div className='w-full h-full bg-green-100 p-4 flex flex-row flex-wrap justify-start gap-5 items-center'>
+      {user && <div className='w-full h-full bg-green-100 p-4 flex flex-row flex-wrap justify-start gap-5 items-center'>
         <h1 className='w-full text-2xl text-center font-bold'>Lugares de {user}</h1>
         {lugares_elegidos && lugares_elegidos.length !== 0 ? lugares_elegidos.map((p) => {
           return <Lugar key={p.id} p={p} fn={quitar_lugar} accion={0} />
         }) : <h1 className='w-full text-md text-center'>Sin lugares elegidos</h1>}
-      </div>
-      <div className='w-full h-full bg-green-300 py-4 flex flex-row flex-wrap justify-center gap-4 items-center'>
+      </div>}
+      {user && <div className='w-full h-full bg-green-300 py-4 flex flex-row flex-wrap justify-center gap-4 items-center'>
         <h1 className='w-full text-2xl text-center font-bold'>Lugares disponibles</h1>
         {lugares.map((p) => {
           if (!lugares_elegidos.some(place => place.id === p.id)) return <Lugar key={p.id} p={p} fn={agregar_lugar} accion={1} />
         })}
-      </div>
+      </div>}
     </div>
   )
 }

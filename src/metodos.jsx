@@ -1,6 +1,6 @@
 export async function crear_usuario(nuevo_usuario) {
     try {
-        const res = await fetch('http://localhost:3000/usuarios', {
+        const res = await fetch('https://lugares-b.onrender.com/usuarios', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -18,7 +18,7 @@ export async function crear_usuario(nuevo_usuario) {
 }
 
 export const lugares_de_usuario = async (usuario_elegido) => {
-    let up = await fetch(`http://localhost:3000/usuario_lugares/${usuario_elegido}`, {
+    let up = await fetch(`https://lugares-b.onrender.com/usuario_lugares/${usuario_elegido}`, {
         method: 'GET'
     });
     // const uplaces = await up.json();
@@ -27,7 +27,7 @@ export const lugares_de_usuario = async (usuario_elegido) => {
 
 export const traer_usuarios = async () => {
     try {
-        let usuarios = await fetch(`http://localhost:3000/usuarios`, {
+        let usuarios = await fetch(`https://lugares-b.onrender.com/usuarios`, {
             method: 'GET'
         });
         // const usrs = await usuarios.json();
@@ -39,7 +39,7 @@ export const traer_usuarios = async () => {
 
 export const guardar = async (lista, user) => {
     try {
-        let rsp = await fetch(`http://localhost:3000/usuario_lugares/${user}`, {
+        let rsp = await fetch(`https://lugares-b.onrender.com/usuario_lugares/${user}`, {
             headers: {
                 'Content-Type': 'application/json',
             },
@@ -54,7 +54,7 @@ export const guardar = async (lista, user) => {
 }
 
 export const traer_lugares = async () => {
-    let lugares = await fetch('http://localhost:3000/lugares', {
+    let lugares = await fetch('https://lugares-b.onrender.com/lugares', {
         method: 'GET'
     });
     return lugares;
